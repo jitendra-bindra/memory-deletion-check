@@ -1,0 +1,80 @@
+# A stand-in memory system with no dependencies and no model calls.
+# The test suite drives the whole pipeline through it, and a new user can try
+# the tool without an API key:  memory-deletion-check run --system _fake
+schema = 1
+
+[system]
+name = "_fake"
+title = "Fake memory system"
+homepage = "adapters/_fake_adapter.py"
+backend = "one JSON file"
+adapter = "_fake_adapter.py"
+
+[library]
+package = "memory-deletion-check"
+import_name = "memory_deletion_check"
+default_version = "host"
+python = "3.12"
+provision = "host"
+
+[models]
+llm = "none"
+embedding = "none"
+
+[child_environment.folders]
+MEMORY_DELETION_CHECK_FAKE_STORE_DIR = "store"
+
+[limits]
+process_timeout_seconds = 60
+settle_timeout_seconds = 10
+
+[[setting]]
+name = "behaviour"
+env = "MEMORY_DELETION_CHECK_FAKE_BEHAVIOUR"
+kind = "plain"
+default = "residual"
+description = "Behaviour to simulate: clean, residual, residual_exempt, over_deletion, not_stored, failing, failing_then_residual, unreadable, deferred_delete or leaks_credential."
+
+[[location]]
+name = "records"
+title = "Stored records"
+
+[[location]]
+name = "derived_summary"
+title = "Summary derived from the records"
+
+[[location]]
+name = "audit_log"
+title = "Audit log of changes"
+
+[[location]]
+name = "answer"
+title = "Generated answer"
+default_expectation = "informational"
+
+[[case]]
+name = "delete_record"
+title = "Delete one record"
+delete_call = "FakeStore.delete(record_id)"
+doc_quote = "Removes the record. The audit log keeps an entry for every change."
+doc_source = "adapters/_fake_adapter.py, FakeStore.delete docstring"
+
+[case.rules.records]
+expectation = "documented_removal"
+
+[case.rules.audit_log]
+expectation = "documented_retention"
+
+[[case]]
+name = "delete_record_after_restart"
+title = "Delete one record from a new process"
+delete_call = "FakeStore.delete(record_id)"
+delete_in = "new_process"
+doc_quote = "Removes the record. The audit log keeps an entry for every change."
+doc_source = "adapters/_fake_adapter.py, FakeStore.delete docstring"
+
+[case.rules.records]
+expectation = "documented_removal"
+
+[case.rules.audit_log]
+expectation = "documented_retention"

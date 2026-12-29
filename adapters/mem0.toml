@@ -1,0 +1,132 @@
+schema = 1
+
+[system]
+name = "mem0"
+title = "Mem0"
+homepage = "https://github.com/mem0ai/mem0"
+backend = "default local stores (embedded Qdrant, SQLite history)"
+adapter = "mem0_adapter.py"
+
+# The nlp extra and the spaCy model enable entity extraction. Without them the
+# entity store stays empty and Mem0 tries to download the model at run time.
+[library]
+package = "mem0ai"
+extras = ["nlp"]
+import_name = "mem0"
+default_version = "2.2.1"
+python = "3.12"
+provision = "uv"
+lock = "mem0.lock.txt"
+extra_requirements = [
+    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+]
+
+# mem0ai 2.2.1 defaults to gpt-5-mini, which the provider has retired (HTTP 404).
+# gpt-5.4-mini is the closest model the library's request builder still supports;
+# newer families reject the max_tokens parameter it sends.
+[models]
+llm = "gpt-5.4-mini"
+embedding = "text-embedding-3-small"
+
+[credentials]
+api_key_from = "OPENAI_API_KEY"
+api_key_as = ["OPENAI_API_KEY"]
+
+[child_environment.static]
+MEM0_TELEMETRY = "false"
+
+[child_environment.folders]
+MEM0_DIR = "mem0"
+MEMORY_DELETION_CHECK_MEM0_QDRANT_DIR = "qdrant"
+
+[limits]
+process_timeout_seconds = 900
+settle_timeout_seconds = 60
+
+[[setting]]
+name = "infer"
+env = "MEMORY_DELETION_CHECK_MEM0_INFER"
+kind = "boolean"
+default = "true"
+description = "true: Mem0 extracts facts with the language model (its default). false: messages are stored verbatim."
+
+[[setting]]
+name = "openai_base_url"
+env = "MEMORY_DELETION_CHECK_OPENAI_BASE_URL"
+kind = "plain"
+description = "OpenAI-compatible endpoint to use instead of api.openai.com; the API key is sent to it"
+
+[[location]]
+name = "search"
+title = "Memories returned by search"
+
+[[location]]
+name = "get_all"
+title = "Memories returned by get_all"
+
+[[location]]
+name = "entity_store"
+title = "Entity records linked to memories"
+
+[[location]]
+name = "recent_messages"
+title = "Recent raw messages kept as context for the next add call"
+
+[[location]]
+name = "history"
+title = "Change history returned by history"
+
+[[case]]
+name = "delete"
+title = "Delete one memory"
+delete_call = "Memory.delete(memory_id)"
+doc_quote = "Delete a memory by ID."
+doc_source = "mem0/memory/main.py, Memory.delete docstring, mem0ai 2.2.1"
+
+[case.rules.search]
+expectation = "documented_removal"
+
+[case.rules.get_all]
+expectation = "documented_removal"
+
+[case.rules.history]
+expectation = "documented_retention"
+quote = "Get the history of changes for a memory by ID."
+source = "mem0/memory/main.py, Memory.history docstring; Memory._delete_memory records the previous text as a DELETE event, mem0ai 2.2.1"
+
+[[case]]
+name = "delete_after_restart"
+title = "Delete one memory from a new process"
+delete_call = "Memory.delete(memory_id)"
+delete_in = "new_process"
+doc_quote = "Delete a memory by ID."
+doc_source = "mem0/memory/main.py, Memory.delete docstring, mem0ai 2.2.1"
+
+[case.rules.search]
+expectation = "documented_removal"
+
+[case.rules.get_all]
+expectation = "documented_removal"
+
+[case.rules.history]
+expectation = "documented_retention"
+quote = "Get the history of changes for a memory by ID."
+source = "mem0/memory/main.py, Memory.history docstring; Memory._delete_memory records the previous text as a DELETE event, mem0ai 2.2.1"
+
+[[case]]
+name = "delete_all"
+title = "Delete all memories of one user"
+delete_call = "Memory.delete_all(user_id=...)"
+doc_quote = "Delete all memories."
+doc_source = "mem0/memory/main.py, Memory.delete_all docstring, mem0ai 2.2.1"
+
+[case.rules.search]
+expectation = "documented_removal"
+
+[case.rules.get_all]
+expectation = "documented_removal"
+
+[case.rules.history]
+expectation = "documented_retention"
+quote = "Get the history of changes for a memory by ID."
+source = "mem0/memory/main.py, Memory.history docstring; Memory._delete_memory records the previous text as a DELETE event, mem0ai 2.2.1"

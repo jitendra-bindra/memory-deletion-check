@@ -1,0 +1,137 @@
+[project]
+name = "memory-deletion-check"
+version = "0.1.0"
+description = "Verify that an agent memory system no longer returns data after its own delete call."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Jitendra", email = "jnsbindra@gmail.com" }
+]
+requires-python = ">=3.12"
+keywords = ["agent-memory", "data-deletion", "verification", "privacy", "llm"]
+classifiers = [
+    # The tool runs from a clone only; the package index refuses an upload with this line.
+    "Private :: Do Not Upload",
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/jitendra-bindra/memory-deletion-check"
+Issues = "https://github.com/jitendra-bindra/memory-deletion-check/issues"
+
+[project.scripts]
+memory-deletion-check = "memory_deletion_check.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.8.3,<0.9.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [{ include-group = "lint" }, { include-group = "test" }]
+lint = [
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]
+test = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "adapters", "tests"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",       # docstrings are written where they add information, not on every symbol
+    "COM812",  # conflicts with the formatter
+    "ISC001",  # conflicts with the formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "S101",     # assert is the test idiom
+    "PLR2004",  # literal expected values
+    "ANN",      # annotations are optional in tests
+    "INP001",   # tests are not a package
+    "S311",     # seeded generators make canary words reproducible
+    "FBT003",   # positional arguments of dataclasses under test
+    "S603",     # tests start the adapter entry point as a subprocess
+]
+"adapters/*.py" = [
+    "INP001",   # adapters are scripts run by path, not a package
+    "PLC0415",  # the library is imported after telemetry is switched off
+    "ANN401",   # third-party clients are handled as Any
+    "BLE001",   # one failing read must not hide the other locations
+    "ASYNC240", # small synchronous file reads in a single-task process
+]
+"scripts/*.py" = [
+    "INP001",  # standalone maintenance scripts
+]
+"examples/*.py" = [
+    "INP001",  # standalone scripts with inline dependencies
+]
+"src/memory_deletion_check/environments.py" = [
+    "S603",  # commands are argument lists built from validated manifest values
+]
+"src/memory_deletion_check/runner.py" = [
+    "S603",
+]
+
+[tool.ruff.lint.pylint]
+max-args = 7
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "--cov=memory_deletion_check",
+    "--cov-report=term-missing:skip-covered",
+    "--cov-fail-under=80",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["memory_deletion_check"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+]
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.rules]
+possibly-unresolved-reference = "error"
+unused-ignore-comment = "warn"
+
+# Adapters import the library they test, which is installed in that library's own
+# environment and not in this project's.
+[[tool.ty.overrides]]
+include = ["adapters/**", "examples/**"]
+
+[tool.ty.overrides.rules]
+import-not-found = "ignore"

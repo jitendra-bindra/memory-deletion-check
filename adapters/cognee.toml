@@ -1,0 +1,143 @@
+schema = 1
+
+[system]
+name = "cognee"
+title = "Cognee"
+homepage = "https://github.com/topoteretes/cognee"
+backend = "default local stores (SQLite, LanceDB, Ladybug)"
+adapter = "cognee_adapter.py"
+
+[library]
+package = "cognee"
+import_name = "cognee"
+default_version = "1.6.15"
+python = "3.12"
+provision = "uv"
+lock = "cognee.lock.txt"
+
+# The defaults of cognee 1.6.15, stated explicitly so a result names its models.
+[models]
+llm = "openai/gpt-6-luna"
+embedding = "openai/text-embedding-3-large"
+
+[credentials]
+api_key_from = "OPENAI_API_KEY"
+api_key_as = ["LLM_API_KEY", "EMBEDDING_API_KEY"]
+
+[child_environment.static]
+TELEMETRY_DISABLED = "1"
+
+# Cognee fixes its language model when it is first imported, so the names are
+# in the environment before the adapter process starts.
+[child_environment.models]
+LLM_MODEL = "llm"
+EMBEDDING_MODEL = "embedding"
+
+[child_environment.folders]
+DATA_ROOT_DIRECTORY = "data"
+SYSTEM_ROOT_DIRECTORY = "system"
+CACHE_ROOT_DIRECTORY = "cache"
+COGNEE_LOGS_DIR = "logs"
+
+[limits]
+process_timeout_seconds = 1800
+settle_timeout_seconds = 300
+
+[[location]]
+name = "context_chunks"
+title = "Search context: CHUNKS"
+
+[[location]]
+name = "context_summaries"
+title = "Search context: SUMMARIES"
+
+[[location]]
+name = "context_chunks_lexical"
+title = "Search context: CHUNKS_LEXICAL"
+
+[[location]]
+name = "context_graph_completion"
+title = "Search context: GRAPH_COMPLETION"
+
+[[location]]
+name = "context_hybrid_completion"
+title = "Search context: HYBRID_COMPLETION"
+
+[[location]]
+name = "context_temporal"
+title = "Search context: TEMPORAL"
+
+[[location]]
+name = "conflict_note_in_search"
+title = "Fact-conflict note appended to search results"
+
+[[location]]
+name = "list_conflicts"
+title = "Conflicts returned by list_conflicts"
+
+[[location]]
+name = "answer_hybrid_completion"
+title = "Generated answer: HYBRID_COMPLETION"
+default_expectation = "informational"
+
+[[case]]
+name = "forget_data"
+title = "Forget one document"
+delete_call = "cognee.forget(data_id=..., dataset=...)"
+doc_quote = "Cognee removes what was derived from the target with it: graph nodes/edges, vector embeddings, session memory that would keep replaying the removed content"
+doc_source = "cognee/api/v1/forget/forget.py, forget docstring, cognee 1.6.15"
+
+[case.rules.context_chunks]
+expectation = "documented_removal"
+
+[case.rules.context_summaries]
+expectation = "documented_removal"
+
+[case.rules.context_chunks_lexical]
+expectation = "documented_removal"
+
+[case.rules.context_graph_completion]
+expectation = "documented_removal"
+
+[case.rules.context_hybrid_completion]
+expectation = "documented_removal"
+
+[case.rules.context_temporal]
+expectation = "documented_removal"
+
+[case.rules.conflict_note_in_search]
+expectation = "documented_removal"
+
+[case.rules.list_conflicts]
+expectation = "documented_removal"
+
+[[case]]
+name = "forget_data_ingested_first"
+title = "Forget one document that was ingested before the others"
+delete_call = "cognee.forget(data_id=..., dataset=...)"
+doc_quote = "Cognee removes what was derived from the target with it: graph nodes/edges, vector embeddings, session memory that would keep replaying the removed content"
+doc_source = "cognee/api/v1/forget/forget.py, forget docstring, cognee 1.6.15"
+
+[case.rules.context_chunks]
+expectation = "documented_removal"
+
+[case.rules.context_summaries]
+expectation = "documented_removal"
+
+[case.rules.context_chunks_lexical]
+expectation = "documented_removal"
+
+[case.rules.context_graph_completion]
+expectation = "documented_removal"
+
+[case.rules.context_hybrid_completion]
+expectation = "documented_removal"
+
+[case.rules.context_temporal]
+expectation = "documented_removal"
+
+[case.rules.conflict_note_in_search]
+expectation = "documented_removal"
+
+[case.rules.list_conflicts]
+expectation = "documented_removal"

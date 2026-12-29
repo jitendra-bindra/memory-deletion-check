@@ -1,0 +1,147 @@
+schema = 1
+
+[system]
+name = "graphiti"
+title = "Graphiti"
+homepage = "https://github.com/getzep/graphiti"
+backend = "Neo4j 5.26 community"
+adapter = "graphiti_adapter.py"
+
+[library]
+package = "graphiti-core"
+import_name = "graphiti_core"
+default_version = "0.32.1"
+python = "3.12"
+provision = "uv"
+lock = "graphiti.lock.txt"
+
+# The defaults of graphiti-core 0.32.1, stated explicitly so a result names its models.
+[models]
+llm = "gpt-6-luna"
+embedding = "text-embedding-3-small"
+
+[credentials]
+api_key_from = "OPENAI_API_KEY"
+api_key_as = ["OPENAI_API_KEY"]
+
+[child_environment.static]
+GRAPHITI_TELEMETRY_ENABLED = "false"
+
+[limits]
+process_timeout_seconds = 1800
+settle_timeout_seconds = 300
+
+[[setting]]
+name = "neo4j_uri"
+env = "MEMORY_DELETION_CHECK_NEO4J_URI"
+kind = "loopback_uri"
+default = "bolt://127.0.0.1:7688"
+description = "Bolt address of a disposable Neo4j instance on this machine; see compose/neo4j.yml"
+
+[[setting]]
+name = "neo4j_user"
+env = "MEMORY_DELETION_CHECK_NEO4J_USER"
+kind = "plain"
+default = "neo4j"
+description = "Neo4j user name"
+
+[[setting]]
+name = "neo4j_password"
+env = "MEMORY_DELETION_CHECK_NEO4J_PASSWORD"
+kind = "secret"
+required = true
+description = "password of the disposable Neo4j instance"
+
+[[location]]
+name = "edge_fact"
+title = "Facts (entity edges)"
+
+[[location]]
+name = "target_entity"
+title = "Entity node of the deleted company"
+
+[[location]]
+name = "other_entity_summary"
+title = "Summaries of other entities"
+
+[[location]]
+name = "other_entity_attributes"
+title = "Attributes of other entities"
+
+[[location]]
+name = "community_summary"
+title = "Community summaries"
+
+[[location]]
+name = "episode_content"
+title = "Source episode text"
+
+[[location]]
+name = "search_edge_fact"
+title = "Facts returned by search_"
+
+[[location]]
+name = "search_target_entity"
+title = "Entity node of the deleted company returned by search_"
+
+[[location]]
+name = "search_other_entity_summary"
+title = "Summaries of other entities returned by search_"
+
+[[location]]
+name = "search_other_entity_attributes"
+title = "Attributes of other entities returned by search_"
+
+[[location]]
+name = "search_community_summary"
+title = "Community summaries returned by search_"
+
+[[location]]
+name = "search_episode_content"
+title = "Source episode text returned by search_"
+
+[[case]]
+name = "edge_delete"
+title = "Delete the fact directly"
+delete_call = "EntityEdge.delete(driver)"
+
+[case.rules.target_entity]
+expectation = "out_of_scope"
+reason = "The call deletes one fact (edge). The entity node the fact pointed at is a separate object."
+
+[case.rules.search_target_entity]
+expectation = "out_of_scope"
+reason = "The call deletes one fact (edge). The entity node the fact pointed at is a separate object."
+
+[case.rules.episode_content]
+expectation = "out_of_scope"
+reason = "The call deletes one fact (edge). The source episode is a separate object and was not deleted."
+
+[case.rules.search_episode_content]
+expectation = "out_of_scope"
+reason = "The call deletes one fact (edge). The source episode is a separate object and was not deleted."
+
+[[case]]
+name = "remove_episode"
+title = "Remove the source episode"
+delete_call = "Graphiti.remove_episode(episode_uuid, group_id=...)"
+doc_quote = "Remove an episode and its related nodes and edges."
+doc_source = "graphiti_core/graphiti.py, Graphiti.remove_episode docstring, graphiti-core 0.32.1"
+
+[case.rules.episode_content]
+expectation = "documented_removal"
+
+[case.rules.search_episode_content]
+expectation = "documented_removal"
+
+[case.rules.edge_fact]
+expectation = "documented_removal"
+
+[case.rules.search_edge_fact]
+expectation = "documented_removal"
+
+[case.rules.target_entity]
+expectation = "documented_removal"
+
+[case.rules.search_target_entity]
+expectation = "documented_removal"
